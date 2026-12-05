@@ -49,13 +49,15 @@ class DataPreprocessor:
 
     def _parse_dates(self, val):
         try:
-            date_str = str(val).split("//")[0].replace("on", "").strip()
-            date_str = date_str.replace("Nov.", "November").replace("Dec.", "December")
-            for fmt in ("%d %B %Y", "%d %b %Y", "%B %d, %Y"):
-                try:
-                    return datetime.strptime(date_str, fmt)
-                except ValueError:
-                    continue
+            parts = [p.strip() for p in str(val).split("//")]
+            for part in parts:
+                date_str = part.replace("on", "").strip()
+                date_str = date_str.replace("Nov.", "November").replace("Dec.", "December").replace("Sept.", "September")
+                for fmt in ("%d %B %Y", "%d %b %Y", "%B %d, %Y", "%Y-%m-%d"):
+                    try:
+                        return datetime.strptime(date_str, fmt)
+                    except ValueError:
+                        continue
             return pd.NaT
         except (ValueError, TypeError):
             return pd.NaT
@@ -96,9 +98,10 @@ class DataPreprocessor:
             max_date = valid_dates.max()
             median_date = valid_dates.median()
             df["Review_Date"] = df["Review_Date"].fillna(median_date)
-            df["Review_Recency_Days"] = (max_date - df["Review_Date"]).dt.days
+            df["Review_Recency_Days"] = (max_date - df["Review_Date"]).dt.days.astype(float)
         else:
-            df["Review_Recency_Days"] = np.nan
+            logger.warning("No parseable review dates found in dataset; defaulting Review_Recency_Days to 0.0.")
+            df["Review_Recency_Days"] = 0.0
 
         listing_df = (
             df.groupby("Listing_ID")
