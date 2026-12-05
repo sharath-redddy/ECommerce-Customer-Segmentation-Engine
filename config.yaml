@@ -3,6 +3,7 @@ data:
   raw_path: "data/raw/amazon_ecommerce_raw.csv"
   output_csv: "outputs/csv/segment_output.csv"
   output_summary: "outputs/reports/cluster_summary.csv"
+  output_run_report: "outputs/reports/run_report.md"
   output_img_dir: "outputs/images/"
 
 pipeline:
@@ -12,7 +13,7 @@ pipeline:
 
 features:
   clustering_cols:
-    - "Recency_Days"
-    - "Frequency"
-    - "Monetary"
+    - "Review_Recency_Days"
+    - "Review_Count"
+    - "Aggregated_Listing_Value"
     - "Average_Sentiment"
