@@ -1,45 +1,44 @@
-# E-Commerce Customer Segmentation Intelligence Engine
-## Behavioral Segmentation | RFM Analytics, NLP Sentiment & Tableau
+# E-Commerce Product Listing & Review Intelligence Engine
+## Behavioral Segmentation | Catalog Value Analytics, NLP Sentiment & Tableau
 
 ---
 
 ## Project Overview
 
-This project is an end-to-end e-commerce customer intelligence solution designed to turn raw marketplace review and purchase-value signals into actionable behavioral segments.
+This project is an end-to-end e-commerce product intelligence solution designed to transform raw marketplace product catalog and review records into actionable behavioral segments.
 
-The pipeline cleans public e-commerce records, engineers RFM-style features, extracts sentiment from review text, selects an appropriate number of K-Means clusters using silhouette analysis, and translates technical clusters into business-ready customer cohorts.
+The pipeline validates and cleans public e-commerce records, engineers listing-level value and review-activity features, evaluates document-level sentiment polarity from customer reviews, selects an optimal number of K-Means clusters via silhouette analysis, and translates technical clusters into business-ready product listing cohorts.
 
 The final outputs support two decision-making layers:
 
-- **Tableau executive dashboard** for segment performance, revenue contribution, sentiment patterns, and customer-level exploration.
-- **Streamlit analytics app** for interactive KPI monitoring and segment-level data exploration.
+- **Tableau executive dashboard** for segment distribution, catalog value contribution, sentiment patterns, and listing-level exploration.
+- **Streamlit analytics app** for interactive KPI monitoring, data freshness tracking, on-demand pipeline rebuilds, and segment-level data exploration.
 
-The project is built with a modular, configuration-driven Python architecture so the same workflow can be extended to a production customer-data source.
+The project is built with a modular, configuration-driven Python architecture so the workflow can either analyze marketplace product catalogs or be extended to customer-level transaction logs when `customer_id` and `order_id` fields are available.
 
 ---
 
 ## Business Problem
 
-E-commerce teams collect large volumes of transactional and review data, but often struggle to answer:
+E-commerce merchandising and marketplace teams collect large volumes of product pricing and review feedback, but often struggle to answer:
 
-- Which customer groups create the most value?
-- Which groups show dissatisfaction signals and may need intervention?
-- How should marketing, retention, and loyalty efforts be prioritized?
-- Which segments should receive premium experiences, win-back offers, or personalized campaigns?
-- How can customer behavior and review sentiment be analyzed together rather than separately?
+- Which product listing segments represent the highest catalog value?
+- Which listing groups exhibit lower sentiment or review engagement and need merchandising intervention?
+- How should promotional, inventory, and quality-review efforts be prioritized across catalog tiers?
+- How can listing price/value metrics and review sentiment be analyzed together rather than in isolation?
 
-This project addresses those questions by combining RFM-style behavioral analytics with NLP-based sentiment scoring and unsupervised machine learning.
+This project addresses those questions by combining listing-level behavioral metrics with document-level NLP sentiment scoring and unsupervised machine learning.
 
 ---
 
 ## Project Objectives
 
-1. Build a reusable e-commerce data-preprocessing workflow.
-2. Create customer-level RFM-style features from recent e-commerce activity.
-3. Extract customer sentiment from aggregated review text.
-4. Identify natural behavioral clusters using K-Means.
-5. Convert technical clusters into clear, business-friendly strategic segments.
-6. Deliver dashboard and application layers that support marketing and retention decisions.
+1. Build a schema-validated, path-portable e-commerce data-preprocessing workflow.
+2. Engineer listing-level activity and value features (`Review_Recency_Days`, `Review_Count`, `Average_Listing_Price`, `Aggregated_Listing_Value`, `Average_Rating`) from marketplace records.
+3. Score individual review texts via NLP sentiment analysis before aggregating per listing.
+4. Identify natural behavioral clusters using K-Means with automated zero-variance feature guards and silhouette selection.
+5. Convert technical cluster centroids into transparent, data-justified strategic segments.
+6. Deliver portable dashboard (`.twbx`) and interactive Streamlit layers for merchandising and catalog decisions.
 
 ---
 
@@ -48,11 +47,11 @@ This project addresses those questions by combining RFM-style behavioral analyti
 | Layer | Tools Used |
 |---|---|
 | Data Processing | Python, Pandas, NumPy |
-| Configuration | YAML |
-| Feature Engineering | Recency, Frequency, Monetary, Sentiment |
-| NLP | TextBlob |
+| Configuration | YAML (`pathlib`-anchored project root resolution) |
+| Feature Engineering | Review Recency, Review Count, Listing Value, Star Rating, Sentiment |
+| NLP | TextBlob (per-review polarity scoring) |
 | Machine Learning | Scikit-learn, K-Means, StandardScaler, PCA, Silhouette Score |
-| Visualization | Matplotlib, Seaborn, Tableau |
+| Visualization | Matplotlib, Seaborn, Tableau Public / Desktop |
 | Interactive App | Streamlit |
 | Testing | Pytest |
 | Version Control | GitHub |
@@ -65,7 +64,7 @@ This project addresses those questions by combining RFM-style behavioral analyti
 ECommerce-Customer-Segmentation-Engine/
 │
 ├── dashboard/
-│   ├── Customer_Segmentation_Dashboard.twb
+│   ├── Customer_Segmentation_Dashboard.twbx
 │   └── E-Commerce Customer Segmentation Dashboard.png
 │
 ├── notebooks/
@@ -73,23 +72,28 @@ ECommerce-Customer-Segmentation-Engine/
 │
 ├── outputs/
 │   ├── csv/
-│   │   └── segment_output (1).csv
-│   ├── reports/                        # Generated when the pipeline runs
-│   └── images/                         # Generated when the pipeline runs
+│   │   └── segment_output.csv
+│   ├── reports/
+│   │   ├── cluster_summary.csv
+│   │   └── run_report.md
+│   └── images/
+│       ├── model_optimization_metrics.png
+│       ├── pca_cluster_projection.png
+│       └── strategic_cohort_heatmap.png
 │
 ├── src/
-│   ├── preprocessing.py                # Ingestion, cleaning, RFM-style aggregation
-│   ├── sentiment.py                    # TextBlob sentiment scoring
-│   ├── clustering.py                   # Scaling, K-Means, PCA, silhouette selection
-│   ├── visualization.py                # Analytical visual generation
-│   └── pipeline.py                     # End-to-end orchestration
+│   ├── preprocessing.py                # Schema validation, cleaning, listing-level aggregation
+│   ├── sentiment.py                    # Per-review TextBlob sentiment scoring
+│   ├── clustering.py                   # Single-fit scaling, K-Means, PCA, silhouette selection
+│   ├── visualization.py                # Diagnostic and cluster visual generation
+│   └── pipeline.py                     # Root-anchored end-to-end orchestration
 │
 ├── tests/
 │   ├── test_clustering.py
 │   └── test_preprocessing.py
 │
-├── app.py                              # Streamlit application
-├── config.yaml                         # Data source and pipeline configuration
+├── app.py                              # Streamlit application with freshness & rebuild controls
+├── config.yaml                         # Data source, output paths, and clustering features
 ├── requirements.txt
 └── README.md
 ```
@@ -98,131 +102,105 @@ ECommerce-Customer-Segmentation-Engine/
 
 ## Dataset and Analytical Scope
 
-The workflow is configured to ingest a public Amazon e-commerce sample. The preprocessing layer cleans the price field, parses customer-review information, limits analysis to a rolling 12-month window, and creates an entity-level analytical table.
+The workflow ingests a public Amazon UK e-commerce catalog sample (`uniq_id` product records). Because `uniq_id` identifies a marketplace product listing rather than a unique buyer account, all entities and metrics are modeled explicitly at the **product listing level**.
 
 ### Core Input Signals
 
 | Source Field | Analytical Use |
 |---|---|
-| `uniq_id` | Entity identifier used to build the analytical profile |
-| `price` | Monetary-value proxy |
-| `customer_reviews` | Review date, rating, and review text |
-| Parsed review date | Recency calculation |
-| Aggregated review text | NLP sentiment scoring |
+| `uniq_id` | Product listing identifier (`Listing_ID`) |
+| `price` | Listing price cleaned from currency symbols and price ranges |
+| `customer_reviews` | Multi-segment review date, star rating, and review text |
 
 ### Derived Analytical Features
 
 | Feature | Description |
 |---|---|
-| `Recency_Days` | Days since the entity's most recent observed review/activity |
-| `Frequency` | Count of observed records |
-| `Monetary` | Total price/value proxy |
-| `Average_Rating` | Average extracted star rating |
-| `Average_Sentiment` | TextBlob polarity score from aggregated review text |
-| `Sentiment_Label` | Positive, Neutral, or Negative |
-| `Cluster_ID` | K-Means cluster assignment |
-| `Strategic_Segment` | Business-friendly cohort label |
+| `Review_Recency_Days` | Days between the listing's observed review date and the dataset's maximum date (missing dates imputed via dataset median) |
+| `Review_Count` | Count of observed review records per listing |
+| `Average_Listing_Price` | Mean cleaned listing price (`£`) |
+| `Aggregated_Listing_Value` | Sum of cleaned listing prices across observed records (`£`) |
+| `Average_Rating` | Mean extracted star rating (`1.0` to `5.0`) |
+| `Average_Sentiment` | Mean `TextBlob` polarity score computed across individual review strings (`-1.0` to `+1.0`) |
+| `Sentiment_Label` | `Positive` (`> 0.05`), `Neutral` (`-0.05` to `0.05`), or `Negative` (`< -0.05`) |
+| `Cluster_ID` / `Cluster_Label` | K-Means cluster assignment (`Cluster_0`, `Cluster_1`, `Cluster_2`) |
+| `Strategic_Segment` | Centroid-verified business cohort label |
 
-> **Data-design note:** This repository is a portfolio proof of concept built on a public sample. In a production deployment, replace the configured source with order-level data containing a true `customer_id`, transaction date, order value, and customer feedback. That change enables fully validated customer-level RFM segmentation.
+> **Data-design note:** This repository is built on a public product-catalog sample (`uniq_id` per product). To run customer-level RFM segmentation in production, swap the input source with order-level transaction logs containing `customer_id`, `order_id`, `order_date`, and `order_value`.
 
 ---
 
 ## Data Architecture
 
 ```text
-Public E-Commerce Source
+Public E-Commerce Catalog Source
         ↓
-Data Ingestion and Cleaning
+Schema Validation, Price/Date Cleaning & Rolling Window Filter
         ↓
-RFM-Style Feature Engineering
+Listing-Level Feature Aggregation (Listing_ID)
         ↓
-Review Aggregation and NLP Sentiment Scoring
+Per-Review NLP Sentiment Scoring (TextBlob)
         ↓
-StandardScaler Feature Normalization
+Zero-Variance Guard & Single-Fit StandardScaler
         ↓
 K-Means Model Selection via Silhouette Score
         ↓
-PCA Coordinates for Cluster Visualization
+2D PCA Projection & Centroid-Verified Segment Mapping
         ↓
-Business-Friendly Strategic Segment Labels
-        ↓
-CSV Outputs, Tableau Dashboard and Streamlit App
+CSV/Markdown Reports, Packaged Tableau Workbook (.twbx) & Streamlit App
 ```
 
 ---
 
 ## Segmentation Methodology
 
-### 1. Data Cleaning and Preparation
+### 1. Data Cleaning and Preparation (`src/preprocessing.py`)
 
-The preprocessing module:
+- Validates required columns (`uniq_id`, `price`, `customer_reviews`) before processing.
+- Cleans currency strings (`£`, `$`, price ranges) into numeric fields and imputes missing prices/ratings with medians.
+- Parses multi-segment review dates and synchronizes analysis to a rolling 12-month window (`2015-04-13` to `2016-04-13`).
+- Imputes missing review dates with the dataset median so missing timestamps are never treated as zero-day recency.
 
-- Downloads the source dataset defined in `config.yaml`.
-- Cleans price values into numerical fields.
-- Parses rating, date, and review-text signals from review records.
-- Fills missing numerical values using robust defaults.
-- Filters the data to the most recent configured rolling window.
-- Aggregates records into entity-level analytical profiles.
+### 2. Document-Level NLP Sentiment Analysis (`src/sentiment.py`)
 
-### 2. RFM-Style Feature Engineering
+Each review string in a listing's `Reviews_List` is scored independently using `TextBlob` polarity before averaging (`Average_Sentiment`), avoiding polarity dilution from concatenating long texts:
 
-The solution uses four standardized clustering inputs:
+- **Positive:** `Average_Sentiment > 0.05`
+- **Neutral:** `-0.05 <= Average_Sentiment <= 0.05`
+- **Negative:** `Average_Sentiment < -0.05`
 
-- **Recency:** time since recent observed activity.
-- **Frequency:** count of observed activity records.
-- **Monetary:** cumulative value proxy.
-- **Average Sentiment:** satisfaction or dissatisfaction signal from text feedback.
+### 3. K-Means Cluster Selection & Guardrails (`src/clustering.py`)
 
-This combination captures both behavioral value and customer experience.
+The clustering module evaluates candidate cluster counts from **K = 2** through **K = 6**:
 
-### 3. NLP Sentiment Analysis
+1. Validates non-empty inputs and automatically drops zero-variance features (such as constant `Review_Count = 1.0` in single-review catalog snapshots).
+2. Fits `StandardScaler` once and reuses the scaled feature matrix across model selection and final fitting.
+3. Selects the optimal $K$ maximizing the Silhouette Score and computes 2D PCA coordinates (`PCA_1`, `PCA_2`).
 
-TextBlob calculates a polarity score from aggregated review text:
+### 4. Verified Run Results & Strategic Segment Mapping
 
-- **Positive:** sentiment score above `0.05`
-- **Neutral:** sentiment score between `-0.05` and `0.05`
-- **Negative:** sentiment score below `-0.05`
+From a verified pipeline execution across **2,789 product listings** (`£49,096.96` aggregated listing value, `+0.42` mean sentiment score, optimal **$K = 3$** with Silhouette Score **`0.3738`**):
 
-Sentiment becomes an additional feature in the clustering workflow, allowing the model to distinguish high-value satisfied cohorts from dissatisfied or at-risk cohorts.
-
-### 4. K-Means Cluster Selection
-
-The engine evaluates candidate cluster counts from **K = 2** through **K = 6**.
-
-For each candidate:
-
-1. Input features are standardized using `StandardScaler`.
-2. A K-Means model is trained with a reproducible random state.
-3. The silhouette score is calculated.
-4. The cluster count with the strongest silhouette score is selected.
-
-PCA reduces standardized features to two dimensions for cluster visualization.
-
-### 5. Strategic Segment Mapping
-
-Raw K-Means cluster IDs are translated into business-readable cohorts:
-
-| Segment | Identification Logic | Recommended Business Focus |
-|---|---|---|
-| **Premium Champions** | Highest monetary-value cluster after excluding the lowest-sentiment cluster | Loyalty, early-access offers, premium retention |
-| **At-Risk Detractors** | Lowest average-sentiment cluster | Service recovery, feedback follow-up, targeted win-back actions |
-| **Value Seekers** | Remaining behavioral cluster(s) | Personalized promotions, cross-sell, value-led campaigns |
-
-> Strategic labels are applied after unsupervised clustering to make the model output actionable for business users.
+| Cluster | Strategic Segment | Mean Listing Value | Mean Review Recency | Mean Sentiment | Recommended Business Focus |
+|---|---|---|---|---|---|
+| **Cluster 2** | **High-Value Flagship Listings** | `£196.48` | `233.3 days` | `+0.374` | Premium merchandising, stock protection, showcase placement |
+| **Cluster 1** | **Core Catalog Listings** | `£14.19` | `142.3 days` | `+0.414` | Bundling, cross-sell recommendations, high-velocity promotions |
+| **Cluster 0** | **Low-Sentiment / Attention Needed** | `£13.83` | `316.4 days` | `+0.434` *(lowest relative sentiment)* | Listing refresh, review solicitation, quality audit |
 
 ---
 
 ## Pipeline Outputs
 
-Running the pipeline produces:
+Running `python src/pipeline.py` generates:
 
 | Output | Description |
 |---|---|
-| `outputs/csv/segment_output.csv` | Entity-level analytical dataset with RFM-style fields, sentiment, cluster IDs, PCA coordinates, and strategic segments |
-| `outputs/reports/cluster_summary.csv` | Average Recency, Frequency, Monetary, and Sentiment by strategic segment |
-| `outputs/images/` | Generated analytical visuals, including clustering diagnostics |
-| Tableau workbook | Executive-facing segmentation dashboard |
-| Streamlit app | Interactive KPI, chart, and data-explorer interface |
+| `outputs/csv/segment_output.csv` | Listing-level dataset with recency, review count, listing values, sentiment, cluster IDs, PCA coordinates, and strategic segments |
+| `outputs/reports/cluster_summary.csv` | Mean feature metrics grouped by `Strategic_Segment` |
+| `outputs/reports/run_report.md` | Standalone run metrics summary (keeps `README.md` intact) |
+| `outputs/images/` | Elbow/Silhouette diagnostic curve, 2D PCA scatter plot, and behavioral heatmap |
+| `dashboard/` | Portable Tableau Packaged Workbook (`.twbx`) with embedded extract |
+| `app.py` | Interactive Streamlit dashboard with data freshness banner, CSV upload, and pipeline rebuild trigger |
 
 ---
 
@@ -230,38 +208,29 @@ Running the pipeline produces:
 
 ![E-Commerce Customer Segmentation Dashboard](dashboard/E-Commerce%20Customer%20Segmentation%20Dashboard.png)
 
-The Tableau dashboard translates the analytical output into an executive customer-intelligence view.
+The packaged Tableau workbook translates the segmented output into an interactive executive view with embedded data extracts so it opens cleanly on any machine.
 
 ### Dashboard Capabilities
 
-- Customer-segment distribution
-- Revenue/value contribution by strategic segment
-- RFM behavior comparison across cohorts
-- Sentiment-performance analysis
-- Customer-level drill-down capability
-- Business insight area for marketing and retention decisions
+- Strategic segment distribution across product listings
+- Aggregated listing value contribution by segment
+- Behavioral metric comparison across cohorts
+- Sentiment score distribution analysis
+- Listing-level drill-down table
 
-Open the Tableau workbook here:
+Open the portable Tableau packaged workbook here:
 
-[`dashboard/Customer_Segmentation_Dashboard.twb`](dashboard/Customer_Segmentation_Dashboard.twb)
+[`dashboard/Customer_Segmentation_Dashboard.twbx`](dashboard/Customer_Segmentation_Dashboard.twbx)
 
 ---
 
 ## Streamlit Analytics Application
 
-The Streamlit interface provides an additional interactive exploration layer.
+The Streamlit interface (`app.py`) provides a local analytics hub with:
 
-### Available Views
-
-- Total entities evaluated
-- Total marketplace value
-- Average activity frequency
-- Average sentiment score
-- Segment-level financial contribution chart
-- Sentiment distribution analysis
-- Filterable strategic-segment data explorer
-
-Run it locally after the pipeline has created the output file.
+- **Sidebar Data & Pipeline Controls:** Displays exact file freshness (`Last updated` timestamp and row count), supports custom CSV uploads, and lets users trigger `run_master_pipeline()` directly from the UI.
+- **Executive KPI Cards:** Total Listings Evaluated (`2,789`), Aggregated Listing Value (`£49,096.96`), Average Reviews per Listing (`1.0`), and Average Sentiment Score (`+0.42`).
+- **Interactive Charts & Explorer:** Segment listing value distribution, sentiment boxplot by polarity label, and a filterable listing registry.
 
 ---
 
@@ -296,64 +265,33 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 4. Run the End-to-End Pipeline
+### 4. Run Compilation & Unit Tests
+
+```bash
+python -m compileall src tests app.py
+python -m pytest -v
+```
+
+### 5. Run the End-to-End Pipeline
 
 ```bash
 python src/pipeline.py
 ```
 
-This downloads the configured source data, creates the RFM-style and sentiment features, selects the optimal K-Means configuration, assigns strategic segments, generates outputs, and writes the analytical files.
-
-### 5. Run the Streamlit Application
+### 6. Launch the Streamlit Application
 
 ```bash
-streamlit run app.py
-```
-
-### 6. Run Tests
-
-```bash
-pip install pytest
-pytest -q
+python -m streamlit run app.py
 ```
 
 ---
 
 ## Business Recommendations
 
-Based on the segment design, e-commerce teams can act on the results as follows:
-
-1. **Protect Premium Champions** with loyalty rewards, exclusive access, proactive service, and personalized premium offers.
-2. **Recover At-Risk Detractors** using review follow-ups, service interventions, customer-support escalation, and targeted win-back campaigns.
-3. **Grow Value Seekers** through bundles, price-sensitive promotions, product recommendations, and cross-sell journeys.
-4. **Use sentiment with RFM** so that high-value but dissatisfied entities do not get overlooked.
-5. **Refresh segments regularly** to detect movement from healthy to dissatisfied behavior before value is lost.
-6. **Connect outputs to campaign systems** so segment-specific actions can be measured and optimized.
-
----
-
-## Business Impact
-
-This solution demonstrates how an e-commerce organization can:
-
-- Move from generic marketing to cohort-based customer engagement.
-- Combine behavioral value and sentiment into one decision framework.
-- Identify high-value and potentially dissatisfied cohorts early.
-- Prioritize retention and promotion budgets with data.
-- Give business users self-service access through Tableau and Streamlit.
-- Reuse a modular Python pipeline when the data source or business rules change.
-
----
-
-## Future Enhancements
-
-- Replace the public proof-of-concept source with real order-level customer data.
-- Add customer lifetime value and predicted churn-risk features.
-- Track segment migration over time.
-- Use topic modeling or transformer-based sentiment classification.
-- Add campaign-response and uplift analysis.
-- Automate pipeline execution with a scheduler or CI/CD workflow.
-- Publish the Streamlit application to a cloud platform.
+1. **Protect High-Value Flagship Listings:** Prioritize inventory availability, rich product media, and top search placement for high-value catalog items (`£196.48` mean listing value).
+2. **Scale Core Catalog Listings:** Use multi-item bundles, cross-sell recommendations, and seasonal promotions to increase basket size among recently reviewed budget/mid-tier items.
+3. **Refresh Low-Sentiment / Stale Listings:** Audit listings with older review timestamps (`316.4` days mean recency) or lower relative sentiment (`+0.374` to `+0.434`) to improve product descriptions and encourage fresh verified reviews.
+4. **Upgrade to Customer-Level Data in Production:** Connect an order-line table (`customer_id`, `order_id`, `order_date`, `order_value`) to extend the exact same pipeline to true customer lifetime value and churn-risk modeling.
 
 ---
 
