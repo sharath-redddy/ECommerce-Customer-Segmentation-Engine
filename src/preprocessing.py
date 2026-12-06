@@ -22,7 +22,8 @@ class DataPreprocessor:
     def load_data(self) -> pd.DataFrame:
         url = self.config["data"]["stream_url"]
         logger.info(f"Downloading data from: {url}")
-        self.raw_df = pd.read_csv(url, on_bad_lines="skip")
+        raw_path = self.config["data"]["raw_path"]
+        self.raw_df = pd.read_csv(raw_path if os.path.exists(raw_path) else url)
         self._validate_schema(self.raw_df)
 
         raw_path = self.config["data"]["raw_path"]
@@ -82,7 +83,7 @@ class DataPreprocessor:
             max_date = valid_dates.max()
             rolling_months = self.config.get("pipeline", {}).get("rolling_months", 12)
             start_date = max_date - pd.DateOffset(months=rolling_months)
-            df = df[(df["Review_Date"] >= start_date) & (df["Review_Date"] <= max_date)].copy()
+            df = df[df["Review_Date"].isna() | ((df["Review_Date"] >= start_date) & (df["Review_Date"] <= max_date))].copy()
             logger.info(f"Timeline synchronized: {start_date.date()} to {max_date.date()}")
 
         df = df.rename(columns={"uniq_id": "Listing_ID"})
@@ -97,29 +98,32 @@ class DataPreprocessor:
         if not valid_dates.empty:
             max_date = valid_dates.max()
             median_date = valid_dates.median()
+            df["Date_Missing"] = df["Review_Date"].isna()
             df["Review_Date"] = df["Review_Date"].fillna(median_date)
             df["Review_Recency_Days"] = (max_date - df["Review_Date"]).dt.days.astype(float)
         else:
             logger.warning("No parseable review dates found in dataset; defaulting Review_Recency_Days to 0.0.")
+            df["Date_Missing"] = True
             df["Review_Recency_Days"] = 0.0
 
         listing_df = (
             df.groupby("Listing_ID")
             .agg(
                 Review_Recency_Days=("Review_Recency_Days", "min"),
-                Review_Count=("Price", "count"),
+                Source_Record_Count=("Price", "size"),
+                Missing_Date_Record_Count=("Date_Missing", "sum"),
                 Average_Listing_Price=("Price", "mean"),
-                Aggregated_Listing_Value=("Price", "sum"),
+                Aggregated_Listing_Value=("Price", "mean"),
                 Average_Rating=("Star_Rating", "mean"),
             )
             .reset_index()
         )
 
-        # Preserve individual reviews per listing for independent document scoring
+        # Preserve source review fields; individual review boundaries are unverified
         reviews_mapping = (
             df.groupby("Listing_ID")["Review_Text"]
             .apply(lambda texts: [t for t in texts if t])
             .to_dict()
         )
-        listing_df["Reviews_List"] = listing_df["Listing_ID"].map(reviews_mapping)
+        listing_df["Review_Fields"] = listing_df["Listing_ID"].map(reviews_mapping)
         return listing_df

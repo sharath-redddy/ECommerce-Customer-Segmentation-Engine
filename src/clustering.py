@@ -63,14 +63,13 @@ class ListingSegmenter:
         for k in range(2, max_k + 1):
             km = KMeans(n_clusters=k, random_state=random_state, n_init=10)
             labels = km.fit_predict(scaled_data)
-            if len(set(labels)) < 2:
+            if not 2 <= len(set(labels)) < len(df):
                 continue
             self.elbow_scores.append(float(km.inertia_))
             self.silhouette_scores[k] = float(silhouette_score(scaled_data, labels))
 
         if not self.silhouette_scores:
-            self.best_k = 2
-            logger.warning("Insufficient distinct clusters found; defaulting to K=2.")
+            raise ValueError("Insufficient distinct clusters for silhouette validation.")
         else:
             self.best_k = max(self.silhouette_scores, key=self.silhouette_scores.get)
             logger.info(f"Optimal cluster K selected: K={self.best_k} (silhouette={self.silhouette_scores[self.best_k]:.4f})")
@@ -78,30 +77,14 @@ class ListingSegmenter:
 
     def _assign_profile_labels(self, profiles: pd.DataFrame) -> dict:
         """Assign transparent, centroid-verified segment names."""
-        label_map = {}
-        remaining_ids = list(profiles.index)
-
-        # 1. Identify lowest-sentiment cluster only if its sentiment is genuinely below neutral/median
-        if "Average_Sentiment" in profiles.columns and len(remaining_ids) >= 2:
-            lowest_sent_id = profiles.loc[remaining_ids, "Average_Sentiment"].idxmin()
-            if profiles.loc[lowest_sent_id, "Average_Sentiment"] < profiles["Average_Sentiment"].median():
-                label_map[lowest_sent_id] = "Low-Sentiment / Attention Needed"
-                remaining_ids.remove(lowest_sent_id)
-
-        # 2. Identify highest-value cluster among remaining clusters
-        value_col = "Aggregated_Listing_Value" if "Aggregated_Listing_Value" in profiles.columns else (
-            "Average_Listing_Price" if "Average_Listing_Price" in profiles.columns else remaining_ids[0]
-        )
-        if value_col in profiles.columns and remaining_ids:
-            top_val_id = profiles.loc[remaining_ids, value_col].idxmax()
-            label_map[top_val_id] = "High-Value Flagship Listings"
-            remaining_ids.remove(top_val_id)
-
-        # 3. Label remaining clusters neutrally by rank
-        for idx, c_id in enumerate(remaining_ids, start=1):
-            label_map[c_id] = "Core Catalog Listings" if len(remaining_ids) == 1 else f"Core Tier {idx} Listings"
-
-        return label_map
+        price = profiles["Aggregated_Listing_Value"]
+        sentiment = profiles["Average_Sentiment"]
+        result = {}
+        for cid in profiles.index:
+            p = "Higher priced" if price[cid] > price.median() else "Lower or typical priced"
+            t = "Lower relative sentiment" if sentiment[cid] < sentiment.median() else "Typical or higher sentiment"
+            result[cid] = f"{p} / {t} (C{cid})"
+        return result
 
     def fit_clusters(self, df: pd.DataFrame) -> pd.DataFrame:
         df = df.copy()

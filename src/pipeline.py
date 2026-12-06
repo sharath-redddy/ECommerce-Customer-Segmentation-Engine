@@ -66,7 +66,7 @@ def run_master_pipeline(config_path: str = "config.yaml") -> None:
         .agg(
             Listing_Count=("Listing_ID", "count"),
             Mean_Review_Recency_Days=("Review_Recency_Days", "mean"),
-            Mean_Review_Count=("Review_Count", "mean"),
+            Mean_Source_Record_Count=("Source_Record_Count", "mean"),
             Mean_Aggregated_Listing_Value=("Aggregated_Listing_Value", "mean"),
             Mean_Average_Sentiment=("Average_Sentiment", "mean"),
         )
@@ -76,11 +76,6 @@ def run_master_pipeline(config_path: str = "config.yaml") -> None:
     logger.info(f"Saved cluster summary report to: {config['data']['output_summary']}")
 
     # Save run metrics to a dedicated report file (never overwrite README.md)
-    total_value = final_segmented_data["Aggregated_Listing_Value"].sum()
-    flagship = final_segmented_data[
-        final_segmented_data["Strategic_Segment"] == "High-Value Flagship Listings"
-    ]
-    flagship_share_pct = (flagship["Aggregated_Listing_Value"].sum() / total_value * 100) if total_value > 0 else 0.0
     best_sil = max(segmenter.silhouette_scores.values()) if segmenter.silhouette_scores else 0.0
 
     report_content = f"""# Pipeline Run Summary
@@ -89,7 +84,8 @@ def run_master_pipeline(config_path: str = "config.yaml") -> None:
 - **Optimal K Selected**: {segmenter.best_k}
 - **Best Silhouette Score**: {best_sil:.4f}
 - **Identified Segments**: {final_segmented_data['Strategic_Segment'].nunique()}
-- **High-Value Flagship Listings Share**: {flagship_share_pct:.1f}% of aggregated catalog listing value
+- Price is mean listed price per listing, not sales or revenue.
+- Sentiment is source-field polarity, not verified per-review polarity.
 """
     os.makedirs(os.path.dirname(config["data"]["output_run_report"]), exist_ok=True)
     with open(config["data"]["output_run_report"], "w", encoding="utf-8") as f:

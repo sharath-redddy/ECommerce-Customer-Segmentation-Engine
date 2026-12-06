@@ -57,9 +57,12 @@ def test_aggregate_listings_and_null_date_imputation(mock_config):
     assert "Listing_ID" in aggregated.columns
     assert "Aggregated_Listing_Value" in aggregated.columns
     assert "Review_Recency_Days" in aggregated.columns
-    assert "Reviews_List" in aggregated.columns
+    assert "Review_Fields" in aggregated.columns
 
     p1_row = aggregated[aggregated["Listing_ID"] == "P1"].iloc[0]
-    assert p1_row["Review_Count"] == 2
-    assert p1_row["Aggregated_Listing_Value"] == 30.0
-    assert len(p1_row["Reviews_List"]) == 2
+    assert p1_row["Source_Record_Count"] == 2
+    assert p1_row["Aggregated_Listing_Value"] == 15.0
+    assert len(p1_row["Review_Fields"]) == 2
+
+    assert "P3" in aggregated["Listing_ID"].values
+    assert aggregated.set_index("Listing_ID").loc["P3", "Missing_Date_Record_Count"] == 1

@@ -1,0 +1,27 @@
+# Virtual environments
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Environment and secrets
+.env
+.streamlit/secrets.toml
+
+# IDE and system files
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Tableau temporary files
+*.twbr
+*.twb~
+~*.twb
+
+# Downloaded raw data
+data/raw/*.csv
